@@ -14,7 +14,6 @@ RAW_ROADS = RAW_DIR / "roads_rou.geojson"
 
 PROC_CELLS = PROCESSED_DIR / "romania_cells.parquet"
 PROC_COVERAGE_4G = PROCESSED_DIR / "coverage_4g.geojson"
-PROC_COVERAGE_5G = PROCESSED_DIR / "coverage_5g.geojson"
 PROC_UAT_DESERTS = PROCESSED_DIR / "uat_deserts.geojson"
 PROC_COVERED_ROADS = PROCESSED_DIR / "covered_roads_4g.geojson"
 PROC_DEAD_ROADS = PROCESSED_DIR / "dead_roads_4g.geojson"

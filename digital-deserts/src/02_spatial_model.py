@@ -12,7 +12,6 @@ from src.config import (
     RAW_ROADS,
     PROC_CELLS,
     PROC_COVERAGE_4G,
-    PROC_COVERAGE_5G,
     PROC_UAT_DESERTS,
     PROC_COVERED_ROADS,
     PROC_DEAD_ROADS,
@@ -74,11 +73,9 @@ def compute_uncovered_pop(uat: gpd.GeoDataFrame, cov_gdf: gpd.GeoDataFrame, pop_
 def build_digital_deserts():
     df_cells = pd.read_parquet(PROC_CELLS)
 
-    print("Calcul acoperire 4G (LTE)...")
-    gdf_cov_4g = build_coverage_layer(df_cells[df_cells["tech_tier"] == "4G"].copy())
-
-    print("Calcul acoperire 5G (NR)...")
-    gdf_cov_5g = build_coverage_layer(df_cells[df_cells["tech_tier"] == "5G"].copy())
+    df_4g = df_cells[df_cells["tech_tier"] == "4G"].copy()
+    print(f"Calcul acoperire 4G (LTE): {len(df_4g)} statii...")
+    gdf_cov_4g = build_coverage_layer(df_4g)
 
     uat = gpd.read_file(RAW_UAT).to_crs(METRIC_CRS)
     with rasterio.open(RAW_POPULATION) as src:
@@ -92,13 +89,6 @@ def build_digital_deserts():
     uat["deficit_4g_pct"] = np.where(
         uat["pop_total"] > 0,
         np.round((uat["pop_uncovered_4g"] / uat["pop_total"]) * 100, 1),
-        0.0,
-    )
-
-    uat["pop_uncovered_5g"] = compute_uncovered_pop(uat, gdf_cov_5g, pop_nodata)
-    uat["deficit_5g_pct"] = np.where(
-        uat["pop_total"] > 0,
-        np.round((uat["pop_uncovered_5g"] / uat["pop_total"]) * 100, 1),
         0.0,
     )
 
@@ -125,17 +115,11 @@ def build_digital_deserts():
     covered_roads.to_crs(WEB_CRS).to_file(PROC_COVERED_ROADS, driver="GeoJSON")
     dead_roads.to_crs(WEB_CRS).to_file(PROC_DEAD_ROADS, driver="GeoJSON")
     gdf_cov_4g.to_crs(WEB_CRS).to_file(PROC_COVERAGE_4G, driver="GeoJSON")
-    gdf_cov_5g.to_crs(WEB_CRS).to_file(PROC_COVERAGE_5G, driver="GeoJSON")
 
     top_df = uat.sort_values("pop_uncovered_4g", ascending=False)[
-        ["uat_code", "uat_name", "pop_total", "pop_uncovered_4g", "deficit_4g_pct", "deficit_5g_pct", "digital_desert_score"]
+        ["uat_code", "uat_name", "pop_total", "pop_uncovered_4g", "deficit_4g_pct", "digital_desert_score"]
     ]
     top_df.to_csv(OUT_TOP_CSV, index=False)
-
-    corabia = top_df[top_df["uat_name"].str.contains("Corabia", case=False, na=False)]
-    if len(corabia) > 0:
-        print("\n[Verificare Corabia]:")
-        print(corabia.to_string(index=False))
 
     print("\n[OK] Top 10 Deserturi Digitale 4G:")
     print(top_df.head(10).to_string(index=False))
